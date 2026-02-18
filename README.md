@@ -129,6 +129,12 @@ python examples/uncertainty_quantification.py
 ```
 Probabilistic neurons with dropout (PRO) and oscillating rhythms (LOOP). Implements uncertainty quantification and attention mechanisms.
 
+### Turing Machine Fuzzy
+```bash
+python examples/turing_fuzzy_halting.py
+```
+Explores the Halting Problem using LOOP to detect cycles and PRO to express uncertainty about program termination.
+
 ### Key Advantages
 
 - **Expressiveness**: Model uncertainty and time as first-class citizens
