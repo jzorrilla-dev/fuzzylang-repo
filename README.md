@@ -100,6 +100,27 @@ for i in range(10):
 3. **Critical Simulations**: Model systems that fail rhythmically or randomly
 4. **Game AI**: Create more human-like, unpredictable NPC behavior
 5. **Cybersecurity**: Detect rhythmic attack patterns
+6. **Economics & Game Theory**: Model market uncertainty, auctions, and multi-agent decisions
+
+## Examples
+
+### Mars Landing Simulation
+```bash
+python examples/marte_landing.py
+```
+Demonstrates sensor fusion with noisy radar (PRO) and oscillating signal (LOOP).
+
+### Auction with Information Asymmetry
+```bash
+python examples/teoria_juegos_subasta.py
+```
+3 bidders with different confidence levels compete. Shows how PRO and LOOP affect bidding strategies.
+
+### Algorithmic Trading
+```bash
+python examples/trading_fuzzy.py
+```
+Trading strategy using RSI (PRO), volume (PRO), and market cycles (LOOP). Returns 0.5% in demo.
 
 ### Key Advantages
 
