@@ -40,6 +40,10 @@ class FuzzyState:
         
         self.kind = kind
         self.value = value
+        
+        # Track creation time for LOOP to detect synchronization
+        if kind == "LOOP":
+            self.start_time = int(time.time() * 1000)
     
     def evaluate(self) -> bool:
         """
@@ -174,6 +178,81 @@ class FuzzyState:
         else:
             raise RuntimeError(f"Unknown kind: {self.kind}")
     
+    def xnor(self, other: 'FuzzyState') -> 'FuzzyState':
+        """
+        XNOR (equivalence/biconditional) operator.
+        
+        Returns TRUE when both states have the same truth value.
+        Hierarchy: LOOP > PRO > TRUE/FALSE
+        
+        Rules:
+        - TRUE ↔ TRUE = TRUE
+        - FALSE ↔ FALSE = TRUE
+        - TRUE ↔ FALSE = FALSE
+        - FALSE ↔ TRUE = FALSE
+        - PRO(n) ↔ PRO(m) = PRO((n*m + (100-n)*(100-m)) // 100)
+        - PRO(n) ↔ TRUE = PRO(n)
+        - PRO(n) ↔ FALSE = PRO(100-n)
+        - LOOP(t) ↔ LOOP(t) with same start_time = TRUE (synchronized)
+        - LOOP(t) ↔ LOOP(s) with different periods = PRO(50) (uncertain)
+        - LOOP ↔ TRUE/FALSE/PRO = PRO(50) (Entropy Rule extended)
+        """
+        if not isinstance(other, FuzzyState):
+            return NotImplemented
+        
+        # Handle TRUE/FALSE combinations first
+        if self.kind in ("TRUE", "FALSE") and other.kind in ("TRUE", "FALSE"):
+            # XNOR is TRUE when both are equal
+            return FuzzyState("TRUE") if self.kind == other.kind else FuzzyState("FALSE")
+        
+        # PRO combinations
+        if self.kind == "PRO" and other.kind == "PRO":
+            # P(both same) = P(A∧B) + P(¬A∧¬B)
+            # Assuming independence: = n*m/100 + (100-n)*(100-m)/100
+            assert self.value is not None and other.value is not None
+            both_true = (self.value * other.value) // 100
+            both_false = ((100 - self.value) * (100 - other.value)) // 100
+            new_prob = both_true + both_false
+            return FuzzyState("PRO", max(0, min(100, new_prob)))
+        
+        if self.kind == "PRO" and other.kind == "TRUE":
+            assert self.value is not None
+            return FuzzyState("PRO", self.value)
+        
+        if self.kind == "PRO" and other.kind == "FALSE":
+            assert self.value is not None
+            return FuzzyState("PRO", 100 - self.value)
+        
+        if self.kind == "TRUE" and other.kind == "PRO":
+            assert other.value is not None
+            return FuzzyState("PRO", other.value)
+        
+        if self.kind == "FALSE" and other.kind == "PRO":
+            assert other.value is not None
+            return FuzzyState("PRO", 100 - other.value)
+        
+        # LOOP combinations
+        if self.kind == "LOOP" and other.kind == "LOOP":
+            # Check if same period and synchronized
+            if self.value == other.value:
+                # Same period - check if synchronized (same start time within 2ms tolerance)
+                time_diff = abs(self.start_time - other.start_time)
+                if time_diff <= 2:  # 2ms tolerance for "same time" creation
+                    return FuzzyState("TRUE")
+                else:
+                    # Different start times = unknown phase relationship = maximum uncertainty
+                    return FuzzyState("PRO", 50)
+            else:
+                # Different periods = maximum uncertainty
+                return FuzzyState("PRO", 50)
+        
+        # LOOP with anything else (TRUE, FALSE, PRO) = Entropy Rule
+        if self.kind == "LOOP" or other.kind == "LOOP":
+            return FuzzyState("PRO", 50)
+        
+        # Should not reach here
+        raise RuntimeError(f"Unhandled XNOR case: {self.kind} ↔ {other.kind}")
+    
     def __repr__(self) -> str:
         """String representation of the state."""
         if self.value is not None:
@@ -200,3 +279,23 @@ def PRO(n: int) -> FuzzyState:
 def LOOP(t: int) -> FuzzyState:
     """Create a LOOP (temporal oscillation) state."""
     return FuzzyState("LOOP", t)
+
+
+def xnor(a: FuzzyState, b: FuzzyState) -> FuzzyState:
+    """
+    XNOR (equivalence/biconditional) operator as a function.
+    
+    Convenience function equivalent to a.xnor(b).
+    
+    Args:
+        a: First fuzzy state
+        b: Second fuzzy state
+    
+    Returns:
+        FuzzyState: Result of XNOR operation
+    
+    Example:
+        >>> xnor(PRO(60), PRO(80))
+        PRO(56)
+    """
+    return a.xnor(b)

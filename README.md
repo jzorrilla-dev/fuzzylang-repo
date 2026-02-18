@@ -69,6 +69,35 @@ Hierarchy (strongest to weakest): **TRUE > LOOP > PRO > FALSE**
 
 The entropy rule (`!LOOP = PRO(50)`) is one of FuzzyLang's key innovations: negating temporal oscillation collapses into maximum probabilistic uncertainty.
 
+### XNOR Operator (<->)
+Equivalence/biconditional - returns TRUE when both states have the same truth value.
+
+| A | B | Result | Logic |
+|---|---|--------|-------|
+| TRUE | TRUE | TRUE | Both true |
+| FALSE | FALSE | TRUE | Both false |
+| TRUE | FALSE | FALSE | Different values |
+| PRO(n) | PRO(m) | PRO(p) | Probability of agreement: (n*m + (100-n)*(100-m))/100 |
+| PRO(n) | TRUE | PRO(n) | Matches TRUE with probability n% |
+| PRO(n) | FALSE | PRO(100-n) | Matches FALSE with probability (100-n)% |
+| LOOP(t) | LOOP(t) | TRUE | Synchronized (same start time) |
+| LOOP(t) | LOOP(s) | PRO(50) | Different periods = maximum uncertainty |
+| LOOP | TRUE/FALSE/PRO | PRO(50) | Entropy Rule extended |
+
+Use XNOR to validate sensor agreement, check system coherence, or detect synchronization:
+```python
+from fuzzylang import xnor
+
+# Two sensors - how often do they agree?
+sensor_a = PRO(90)
+sensor_b = PRO(75)
+agreement = sensor_a.xnor(sensor_b)  # PRO(69) - 69% agreement probability
+
+# Or use the function form
+from fuzzylang import xnor
+result = xnor(sensor_a, sensor_b)
+```
+
 ## Quick Start
 
 ```python
@@ -140,6 +169,14 @@ Explores the Halting Problem using LOOP to detect cycles and PRO to express unce
 - **Expressiveness**: Model uncertainty and time as first-class citizens
 - **Simplicity**: Complex probabilistic/temporal logic in a few lines
 - **Intuitiveness**: Logic that matches how reality actually works
+
+## Examples
+
+### Sensor Validation with XNOR
+```bash
+python examples/xnor_demonstration.py
+```
+Demonstrates the equivalence operator for validating redundant sensors, checking system coherence, and detecting clock synchronization.
 
 ## Installation
 

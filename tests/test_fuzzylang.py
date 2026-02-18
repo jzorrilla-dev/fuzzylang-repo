@@ -237,3 +237,86 @@ class TestEdgeCases:
         
         with pytest.raises(ValueError):
             FuzzyState("PRO")  # PRO needs value
+
+
+class TestXNOR:
+    """Test XNOR (equivalence/biconditional) operator."""
+    
+    def test_true_xnor_true(self):
+        """TRUE ↔ TRUE = TRUE"""
+        assert TRUE.xnor(TRUE) == TRUE
+    
+    def test_false_xnor_false(self):
+        """FALSE ↔ FALSE = TRUE"""
+        assert FALSE.xnor(FALSE) == TRUE
+    
+    def test_true_xnor_false(self):
+        """TRUE ↔ FALSE = FALSE"""
+        assert TRUE.xnor(FALSE) == FALSE
+    
+    def test_false_xnor_true(self):
+        """FALSE ↔ TRUE = FALSE"""
+        assert FALSE.xnor(TRUE) == FALSE
+    
+    def test_pro_pro_xnor(self):
+        """PRO(n) ↔ PRO(m) = PRO((n*m + (100-n)*(100-m))/100)"""
+        # PRO(50) ↔ PRO(50) = PRO(50) - chaos singularity
+        result = PRO(50).xnor(PRO(50))
+        assert result == PRO(50)
+        
+        # PRO(60) ↔ PRO(80) = PRO((60*80 + 40*20)/100) = PRO(56)
+        result = PRO(60).xnor(PRO(80))
+        assert result == PRO(56)
+        
+        # PRO(100) ↔ PRO(100) = PRO(100) = TRUE equivalent
+        result = PRO(100).xnor(PRO(100))
+        assert result == PRO(100)
+    
+    def test_pro_xnor_true(self):
+        """PRO(n) ↔ TRUE = PRO(n)"""
+        assert PRO(70).xnor(TRUE) == PRO(70)
+        assert TRUE.xnor(PRO(70)) == PRO(70)
+    
+    def test_pro_xnor_false(self):
+        """PRO(n) ↔ FALSE = PRO(100-n)"""
+        assert PRO(70).xnor(FALSE) == PRO(30)
+        assert FALSE.xnor(PRO(70)) == PRO(30)
+    
+    def test_loop_loop_synchronized(self):
+        """LOOP(t) ↔ LOOP(t) created together = TRUE (synchronized)"""
+        # Create two LOOPs at the same time (should be synchronized)
+        loop_a = LOOP(100)
+        loop_b = LOOP(100)
+        result = loop_a.xnor(loop_b)
+        assert result == TRUE
+    
+    def test_loop_loop_different_periods(self):
+        """LOOP(t) ↔ LOOP(s) with t≠s = PRO(50) (uncertain)"""
+        loop_a = LOOP(100)
+        loop_b = LOOP(200)
+        result = loop_a.xnor(loop_b)
+        assert result == PRO(50)
+    
+    def test_loop_xnor_true(self):
+        """LOOP ↔ TRUE = PRO(50) (Entropy Rule extended)"""
+        result = LOOP(100).xnor(TRUE)
+        assert result == PRO(50)
+    
+    def test_loop_xnor_false(self):
+        """LOOP ↔ FALSE = PRO(50) (Entropy Rule extended)"""
+        result = LOOP(100).xnor(FALSE)
+        assert result == PRO(50)
+    
+    def test_loop_xnor_pro(self):
+        """LOOP ↔ PRO = PRO(50) (Entropy Rule extended)"""
+        result = LOOP(100).xnor(PRO(60))
+        assert result == PRO(50)
+    
+    def test_xnor_function(self):
+        """Test xnor() function convenience wrapper."""
+        from src.fuzzylang import xnor
+        result = xnor(TRUE, TRUE)
+        assert result == TRUE
+        
+        result = xnor(PRO(60), PRO(80))
+        assert result == PRO(56)
