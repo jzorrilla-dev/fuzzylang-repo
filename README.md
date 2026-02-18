@@ -122,6 +122,13 @@ python examples/trading_fuzzy.py
 ```
 Trading strategy using RSI (PRO), volume (PRO), and market cycles (LOOP). Returns 0.5% in demo.
 
+### Neural Networks
+```bash
+python examples/red_neuronal_fuzzy.py
+python examples/uncertainty_quantification.py
+```
+Probabilistic neurons with dropout (PRO) and oscillating rhythms (LOOP). Implements uncertainty quantification and attention mechanisms.
+
 ### Key Advantages
 
 - **Expressiveness**: Model uncertainty and time as first-class citizens
