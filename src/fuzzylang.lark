@@ -1,0 +1,73 @@
+// FuzzyLang v1 - Gramática Lark
+// Sintaxis: hechos con =>, reglas con rule/if, consultas con ?
+// Estados: TRUE, FALSE, PRO (temporalmente sin LOOP)
+
+// Punto de entrada
+
+start: statement+
+
+statement: fact
+         | rule
+         | query
+
+// Hechos
+// Ejemplo: caliente(sensor1) => PRO(80)
+
+fact: predicate "=>" state
+
+// Reglas
+// Ejemplo: rule alerta(X) if caliente(X) & activo(X)
+
+rule: "rule" predicate "if" expr
+
+// Consultas
+// Ejemplo: alerta(sensor1)?
+
+query: predicate "?"
+
+// Expresiones lógicas (con precedencia)
+// Precedencia: ~ (mayor) > xnor > & > | (menor)
+
+expr: expr "|" expr_and   -> or_expr
+    | expr_and
+
+expr_and: expr_and "&" expr_xnor  -> and_expr
+        | expr_xnor
+
+expr_xnor: expr_xnor "xnor" expr_not  -> xnor_expr
+         | expr_not
+
+expr_not: "~" expr_not   -> not_expr
+        | expr_atom
+
+expr_atom: predicate
+         | state
+         | "(" expr ")"
+
+// Predicados
+// Ejemplo: caliente(sensor1)  /  alerta(X)  /  sync(X, Y)
+
+predicate: ATOM "(" arglist ")"
+         | ATOM "(" ")"
+
+arglist: arg ("," arg)*
+
+arg: ATOM
+   | VAR
+
+// Estados fuzzy (3 estados: TRUE, FALSE, PRO)
+
+state: "TRUE"       -> true_state
+     | "FALSE"      -> false_state
+     | "PRO" "(" INT ")"   -> pro_state
+
+// Terminales
+
+ATOM: /[a-z][a-zA-Z0-9_]*/
+VAR:  /[A-Z][a-zA-Z0-9_]*/
+
+INT: /[0-9]+/
+
+// Ignorar espacios y comentarios
+%ignore /\s+/
+%ignore /%[^\n]*/
